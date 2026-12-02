@@ -282,9 +282,9 @@ backend = "go:github.com/kubecolor/kubecolor"
 specifiers = ["0.9.0"]
 
 [[tools.lazygit]]
-version = "0.66.3"
+version = "0.67.0"
 backend = "go:github.com/jesseduffield/lazygit"
-specifiers = ["0.66.3"]
+specifiers = ["0.67.0"]
 
 [[tools.neovim]]
 version = "0.12.7"
