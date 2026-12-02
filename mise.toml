@@ -6,7 +6,7 @@
 #   or persist:         export MISE_DISABLE_TOOLS="gradle,java"
 [tools]
 # editor / terminal / cli
-neovim    = "0.12.6"
+neovim    = "0.12.7"
 tmux      = "3.8"
 zoxide    = "0.10.0"
 fzf       = { version = "0.75.0", install_env = { GOTOOLCHAIN = "local" } }
