@@ -47,7 +47,7 @@ helm      = "4.3.2"
 # upgrades, unlike a plain `npm i -g`). EXACT version on purpose: a partial pin
 # (0.137) makes mise query the npm registry to resolve the patch on every shell
 # activation, which hangs behind a proxy. an exact version is a filesystem check.
-"npm:@openai/codex" = "0.173.0"
+"npm:@openai/codex" = "0.174.0"
 
 "npm:@earendil-works/pi-coding-agent" = "1.8.0"
 
