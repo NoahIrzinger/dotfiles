@@ -50,13 +50,14 @@ exec > >(tee -a "$LOG") 2>&1
 trap 'rc=$?; printf "\033[1;31m✗ install failed (exit %s) at line %s:\033[0m %s\n   full log: %s\n" "$rc" "$LINENO" "$BASH_COMMAND" "$LOG" >&2' ERR
 
 # ---- args ----
-DRY=0; SKIP=""; CONFIGS_ONLY=0; VERBOSE=0; WSL_TWEAKS=0; CHECK=0
+bootstrap_args=("$@")
+DRY=0; SKIP="${MISE_DISABLE_TOOLS:-}"; CONFIGS_ONLY=0; VERBOSE=0; WSL_TWEAKS=0; CHECK=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;;
     --configs-only) CONFIGS_ONLY=1 ;;
-    --skip) SKIP="$2"; shift ;;
-    --skip=*) SKIP="${1#--skip=}" ;;
+    --skip) SKIP="${SKIP:+$SKIP,}$2"; shift ;;
+    --skip=*) SKIP="${SKIP:+$SKIP,}${1#--skip=}" ;;
     -v|--verbose) VERBOSE=1 ;;
     --wsl-tweaks) WSL_TWEAKS=1 ;;   # opt in to the sudo system changes in wsl/wsl-optimize.sh
     --check|doctor) CHECK=1 ;;      # health-check the install, change nothing
@@ -280,9 +281,17 @@ doctor(){
   # LLM CLIs: a shim can exist while the binary is broken (npm-backed claude
   # skip the postinstall that fetches the native binary, so it errors "native binary
   # not installed"). actually run each present one rather than trust the shim.
-  local t llm_seen="" llm_bad=""
+  local t package configured llm_seen="" llm_bad=""
+  configured="$(cd "$REPO" && mise ls --current --no-header | awk '{print $1}')" || row fail "llm clis" "could not read tool configuration"
   for t in claude codex opencode pi; do
-    command -v "$t" >/dev/null 2>&1 || continue
+    case "$t" in
+      codex) package=npm:@openai/codex ;;
+      pi) package=npm:@earendil-works/pi-coding-agent ;;
+      *) package="$t" ;;
+    esac
+    case ",$SKIP," in *",$t,"*|*",$package,"*) continue ;; esac
+    grep -Fxq "$package" <<< "$configured" || continue
+    if ! command -v "$t" >/dev/null 2>&1; then llm_bad="$llm_bad $t"; continue; fi
     llm_seen=1
     out="$(to 15 "$t" --version 2>&1)"; rc=$?
     { [ "$rc" = 0 ] && ! printf '%s' "$out" | grep -qiE 'native binary not installed|postinstall'; } \
@@ -355,36 +364,24 @@ install_mise(){
   rm -rf "$td"
 }
 
-# ---- self-clone when run via `curl | bash` ----
 if [ ! -f "$REPO/mise.toml" ]; then
-  log "Bootstrapping from $REPO_URL"
+  dest="${DOTFILES_DIR:-$HOME/.dotfiles}"
+  if [ "$DRY" = 1 ]; then plan "clone or update $dest"; exit 0; fi
   if ! have git; then
-    if [ "$OS" = macos ]; then
-      have brew || install_homebrew
-      brew install git
-    else
-      $SUDO apt-get update -qq && $SUDO apt-get install -y git
-    fi
+    if [ "$OS" = macos ]; then have brew || install_homebrew; brew install git
+    else $SUDO apt-get update -qq && $SUDO apt-get install -y git; fi
   fi
-  DEST="${DOTFILES_DIR:-$HOME/.dotfiles}"
-  if [ -d "$DEST/.git" ]; then
-    # FORCE the clone to latest origin/master so re-running the one-liner always runs
-    # the newest installer, even if the tree drifted. the repo is the source of truth;
-    # machine-local values live in ~/.shell.local, not here, so a hard reset is safe
-    # and is what makes "just re-run the one-liner" reliably fix things.
-    log "Syncing $DEST to latest origin/master"
-    git -C "$DEST" fetch -q origin master || log "  fetch failed (offline?); using $DEST as-is"
-    git -C "$DEST" reset --hard -q origin/master 2>/dev/null \
-      || git -C "$DEST" reset --hard -q FETCH_HEAD 2>/dev/null || true
-  else
-    git clone "$REPO_URL" "$DEST"
+  if [ ! -e "$dest/.git" ]; then git clone --branch master "$REPO_URL" "$dest"; fi
+  if [ ! -f "$dest/tools/update.sh" ]; then
+    [ "$(git -C "$dest" symbolic-ref --short HEAD)" = master ] || { echo 'Switch to master before updating' >&2; exit 1; }
+    git -C "$dest" fetch --no-tags origin master
+    git -C "$dest" -c merge.autostash=false merge --ff-only --no-overwrite-ignore FETCH_HEAD
   fi
-  args=(); [ "$DRY" = 1 ] && args+=(--dry-run); [ "$CONFIGS_ONLY" = 1 ] && args+=(--configs-only); [ -n "$SKIP" ] && args+=(--skip "$SKIP")
-  [ "$WSL_TWEAKS" = 1 ] && args+=(--wsl-tweaks); [ "$VERBOSE" = 1 ] && args+=(--verbose)
-  exec bash "$DEST/install.sh" "${args[@]}"
+  exec bash "$dest/tools/update.sh" ${bootstrap_args[@]+"${bootstrap_args[@]}"}
 fi
 
 PACKAGES="$(cat "$REPO/packages")"
+if [ "$DRY" = 0 ]; then bash "$REPO/tools/local-config.sh" install; fi
 log "os=$OS  wsl=$IS_WSL  dry-run=$DRY  configs-only=$CONFIGS_ONLY${SKIP:+  skip=$SKIP}"
 
 if [ "$CONFIGS_ONLY" = 0 ]; then
@@ -476,12 +473,14 @@ if [ "$CONFIGS_ONLY" = 0 ]; then
     export PATH
     while IFS='|' read -r tool binary; do
       case ",$SKIP," in *",$tool,"*) continue ;; esac
-      binary_path="$(cd "$REPO" && mise which "$binary")"
-      if ! bash "$REPO/tools/check-go.sh" "$go_bin" "$binary_path"; then
-        ( cd "$REPO" && mise install --locked --force -y "$tool" )
-        bash "$REPO/tools/patch-go.sh" "$go_bin" "$binary_path"
-        bash "$REPO/tools/check-go.sh" "$go_bin" "$binary_path"
+      if binary_path="$(cd "$REPO" && mise which "$binary")" \
+        && bash "$REPO/tools/check-go.sh" "$go_bin" "$binary_path"; then
+        continue
       fi
+      ( cd "$REPO" && mise install --locked --force -y "$tool" )
+      binary_path="$(cd "$REPO" && mise which "$binary")"
+      bash "$REPO/tools/patch-go.sh" "$go_bin" "$binary_path"
+      bash "$REPO/tools/check-go.sh" "$go_bin" "$binary_path"
     done < <(go_tools)
     case ",$SKIP," in
       *,kubectl,*) ;;
@@ -618,41 +617,40 @@ backup_target(){  # $1 = absolute target; back up only a real, not-yet-stowed fi
 
 stow_one(){  # $1 = package
   local pkg="$1" sub name
+  local -a stow_args=(-d "$REPO" -t "$HOME" --restow)
+  if [ "$pkg" = pi ]; then stow_args+=(--no-folding); fi
   case "$pkg" in
     tmux) backup_target "$HOME/.tmux.conf" ;;   # legacy non-XDG path shadows ~/.config/tmux
   esac
   if [ -d "$REPO/$pkg/.config" ]; then
     for sub in "$REPO/$pkg/.config"/*/; do
       name="$(basename "$sub")"
+      [ -n "$(git -C "$REPO" --literal-pathspecs ls-files -- "$pkg/.config/$name")" ] || continue
       case "$name" in systemd) continue ;; esac
       backup_target "$HOME/.config/$name"
     done
   fi
   local src rel
-  while IFS= read -r src; do
-    rel="${src#"$REPO/$pkg/"}"
+  while IFS= read -r -d '' src; do
+    rel="${src#"$pkg/"}"
+    case "$pkg/$rel" in npm/.npmrc|curl/.curlrc|bash/.bashrc|bash/.profile|zsh/.zshrc|*/.stow-local-ignore) continue ;; esac
     backup_target "$HOME/$rel"
-  done < <(find "$REPO/$pkg" -type f)
+  done < <(git -C "$REPO" ls-files -z --cached --others --exclude-standard -- "$pkg/")
   if [ "$DRY" = 1 ]; then
     if have stow; then
-      local out; out="$(stow -n -v -d "$REPO" -t "$HOME" --restow "$pkg" 2>&1 || true)"
+      local out; out="$(stow -n -v "${stow_args[@]}" "$pkg" 2>&1 || true)"
       if printf '%s' "$out" | grep -qi conflict; then echo "   would link $pkg (after backing up the items above)"
       else printf '%s\n' "$out" | grep -E 'LINK|MKDIR' | sed 's/^/   /' || echo "   would link $pkg"; fi
     else plan "stow $pkg (stow gets installed in step 1)"; fi
   else
-    stow -d "$REPO" -t "$HOME" --restow "$pkg" && echo "   stowed $pkg"
+    stow "${stow_args[@]}" "$pkg"
+    echo "   stowed $pkg"
   fi
 }
 
 for pkg in $PACKAGES; do
-  if [ -d "$REPO/$pkg" ]; then
-    # `|| echo` keeps set -e from aborting the whole install when one package
-    # has a conflict; we report it and move on. stow_one ends in `stow && echo`
-    # so a failed link actually propagates here instead of being masked.
-    stow_one "$pkg" || echo "   ✗ $pkg failed to link (see log); continuing"
-  else
-    echo "   skip missing package: $pkg"
-  fi
+  [ -d "$REPO/$pkg" ] || { echo "Missing config package: $pkg" >&2; exit 1; }
+  stow_one "$pkg"
 done
 [ "$DRY" = 0 ] && [ -d "$BK" ] && log "Backed up pre-existing files to $BK" || true
 
@@ -670,7 +668,7 @@ else
   # generate the active theme's tmux palette (nvim reads themes/ directly)
   if [ -x "$REPO/themes/theme" ]; then
     log "Generating active theme palette"
-    "$REPO/themes/theme" set "$(cat "$REPO/themes/active" 2>/dev/null || echo dark)" >/dev/null 2>&1 || true
+    "$REPO/themes/theme" set "$(cat "$REPO/themes/active" 2>/dev/null || echo dark)" --palette-only >/dev/null
   fi
 fi
 

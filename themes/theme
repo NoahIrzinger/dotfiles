@@ -171,7 +171,7 @@ theme = os.environ["CLAUDE_THEME"]
 try:
     with open(path) as f:
         data = json.load(f)
-except Exception:
+except FileNotFoundError:
     data = {}
 data["theme"] = theme
 with open(path, "w") as f:
@@ -296,6 +296,7 @@ cmd_set() {
   echo "$name" > "$ACTIVE_FILE"
   gen_tmux "$file"
   gen_style "$name"
+  if [ "${2:-}" = --palette-only ]; then return 0; fi
   reload_tmux
   set_term_bg "$file"
   set_wt_bg "$file"
@@ -402,7 +403,7 @@ case "${1:-list}" in
     done < <(list_themes | sort)
     ;;
   current|active) active_name ;;
-  set|use) shift; cmd_set "${1:-}" ;;
+  set|use) shift; cmd_set "$@" ;;
   terminal|term) shift; cmd_terminal "${1:-}" ;;
   bg|background) shift; cmd_bg "${1:-}" ;;
   next)    cmd_rotate next ;;

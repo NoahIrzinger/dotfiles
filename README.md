@@ -5,9 +5,8 @@ Linux / WSL / macOS. Configs via [stow](https://www.gnu.org/software/stow/), too
 ## Quick start
 
 ```sh
-bash <(curl -fsSL https://raw.githubusercontent.com/NoahIrzinger/dotfiles/master/install.sh)
-# or
-git clone https://github.com/NoahIrzinger/dotfiles ~/.dotfiles && ~/.dotfiles/install.sh
+git clone https://github.com/NoahIrzinger/dotfiles ~/.dotfiles
+bash ~/.dotfiles/tools/update.sh
 ```
 
 ```sh
@@ -28,15 +27,37 @@ git clone https://github.com/NoahIrzinger/dotfiles ~/.dotfiles && ~/.dotfiles/in
 
 ## Updates
 
-- interactive shells check `origin/master` in the background once a day; a one-line nudge shows if behind.
-- `dotfiles-update` pulls + re-runs the installer, then clears the nudge.
-- Renovate opens a PR per pinned tool in `mise.toml`; merge to bump. self-updating CLIs (claude) drift past the pin on their own.
+Run `dotfiles-update` from Bash or Zsh. It fetches the target, fast-forwards the checkout and verifies the installation from your home directory. Git reports conflicting paths and preserves local work. A retry finishes a partially applied revision. A repeated update verifies the installed tools before skipping installation. The last verified revision and any pending step live under `~/.local/state/dotfiles` (or `$XDG_STATE_HOME/dotfiles`). `./install.sh` still applies the current checkout directly.
+
+Personal installations follow `origin/master`. On a maintainer checkout, a local `master` ahead of the remote is reported and applied. Divergent history requires a manual merge. Renovate manages detected pins. The weekly CI pin review checks Delve, gopls, goimports, goimports-reviser, ax, Temurin 21 and the Android command-line tools through mise. Review reported versions and refresh the lockfile when accepting a change.
+
+### Optional signed releases
+
+Use this path once a maintainer has published a signed `dotfiles-vX.Y.Z` release. Obtain the release public key and confirm its SHA256 fingerprint independently. Put a single OpenSSH allowed-signers entry in `~/.config/dotfiles/release-signers` (under `$XDG_CONFIG_HOME` when set). Its format is `release ssh-ed25519 PUBLIC_KEY_DATA`. Keep that file outside the checkout.
+
+For a fresh machine, use Git from outside the new directory to verify the selected tag before checking out or executing any project files. Set `tag` to the announced release.
+
+```sh
+git clone --no-checkout https://github.com/NoahIrzinger/dotfiles ~/.dotfiles
+tag=dotfiles-vX.Y.Z
+signers="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/release-signers"
+git -C ~/.dotfiles -c gpg.openpgp.program=false -c gpg.x509.program=false \
+  -c gpg.ssh.allowedSignersFile="$signers" verify-tag "refs/tags/$tag" &&
+  test "$(git -C ~/.dotfiles for-each-ref --format='%(tag)' "refs/tags/$tag")" = "$tag" &&
+  git -C ~/.dotfiles switch --detach "refs/tags/$tag" &&
+  git -C ~/.dotfiles config --local dotfiles.channel signed &&
+  bash ~/.dotfiles/tools/update.sh
+```
+
+Subsequent updates use the same `dotfiles-update` command. It verifies the highest numbered release against the local signers file, checks its signed name, and requires a fast-forward. The signed channel requires a clean checkout. A missing key or failed signature stops the update.
 
 ## Configs
 
 - each top-level dir is a stow package mirroring `$HOME` (`nvim/.config/nvim/` -> `~/.config/nvim/`).
 - packages listed in `packages`.
-- `.bashrc`/`.zshrc` are thin; both source `~/.config/shell/common.sh` (aliases, env, PATH, mise, zoxide).
+- Bash, Zsh and login startup files are regular files in your home directory. Each sources the shared configuration. Updates preserve additions made by other installers. Existing stowed files with in-place edits require a manual merge if the edits cannot be separated safely.
+- npm and curl settings are machine-owned. Migration copies an old Stow link's contents to a private file. Fresh installs seed the repository defaults only when the home file is absent.
+- On older installs where Stow linked the whole `~/.config` or `~/.pi` directory, the updater moves machine-owned entries back into the home directory. Pi shares its two bundled theme files.
 - machine-local: `cp shell.local.example ~/.shell.local` (sourced by `common.sh`, gitignored).
 - Pi installs through the mise npm backend. Pi manages the pinned vim and subagents extensions through its native package manager. The installer migrates the two stock package entries and preserves custom settings.
 
