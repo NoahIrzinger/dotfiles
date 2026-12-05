@@ -99,4 +99,4 @@ jobs:
         run: |
           $source = (wsl.exe -d Ubuntu-24.04 -u fixture -- wslpath -a "$env:GITHUB_WORKSPACE").Trim()
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          wsl.exe -d Ubuntu-24.04 -u fixture -- bash -ec 'cd ~; git init -q -b master candidate; cd candidate; git -c safe.directory="$1" fetch --no-tags "$1" "$2"; git checkout --detach FETCH_HEAD; bash tests/wsl-upgrade.sh' bash "$source" "$env:GITHUB_SHA"
+          wsl.exe -d Ubuntu-24.04 -u fixture -- bash -ec 'cd ~; git init -q -b master candidate; cd candidate; git -c safe.directory="$1" fetch --no-tags "$1" "$2"; git checkout --detach FETCH_HEAD; script -qec "bash tests/wsl-upgrade.sh" /dev/null' bash "$source" "$env:GITHUB_SHA"

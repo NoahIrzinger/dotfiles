@@ -178,8 +178,10 @@ report(){
   printf "  ${dim}log: %s${nc}\n\n" "$LOG"
 }
 to(){  # to <secs> <cmd...>: run capped; exits 124 (timeout) / 142 (perl alarm) on timeout
-  if   command -v timeout  >/dev/null 2>&1; then timeout "$@"
-  elif command -v gtimeout >/dev/null 2>&1; then gtimeout "$@"
+  local -a options=()
+  if [ "$1" = --foreground ]; then options=(--foreground --kill-after=2); shift; fi
+  if   command -v timeout  >/dev/null 2>&1; then timeout ${options[@]+"${options[@]}"} "$@"
+  elif command -v gtimeout >/dev/null 2>&1; then gtimeout ${options[@]+"${options[@]}"} "$@"
   elif command -v perl     >/dev/null 2>&1; then local s="$1"; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"
   else shift; "$@"; fi
 }
@@ -300,8 +302,12 @@ doctor(){
   if [ -n "$llm_bad" ]; then row fail "llm clis" "broken:${llm_bad}; run dotfiles-update"
   elif [ -n "$llm_seen" ]; then row ok "llm clis" "present CLIs run"; fi
 
-  to 8 bash -lic 'exit' >/dev/null 2>&1; rc=$?
-  case "$rc" in 124|142) row warn "shell startup" "slow/hang (>8s)" ;; *) row ok "shell startup" "no hang" ;; esac
+  to --foreground 8 bash -lic 'exit' </dev/null >/dev/null 2>&1; rc=$?
+  case "$rc" in
+    0) row ok "shell startup" "no hang" ;;
+    124|137|142) row warn "shell startup" "slow/hang (>8s)" ;;
+    *) row fail "shell startup" "Bash exited with status $rc" ;;
+  esac
 
   printf "${bl}  ──────────────────────────────────────────────${nc}\n"
   printf "   ${dim}%s warning(s) · %s failure(s)${nc}\n\n" "$warns" "$fails"
