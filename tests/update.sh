@@ -63,6 +63,20 @@ printf 'machine=yes\n' >> "$machine/.zshrc"
 printf 'local_bash=yes\n' > "$machine/.bashrc"
 update
 update --check-remote
+(
+  exec 8>"$state/update.lock"
+  perl -MFcntl=:flock -e 'flock(STDIN, LOCK_EX) or die $!' <&8
+  if update --check-remote 8>&-; then exit 1; fi
+  mkfifo "$stage/waiting"
+  (exec 8>&-; update) > "$stage/repeat" 2> "$stage/waiting" &
+  updating=$!
+  exec 7<"$stage/waiting"
+  IFS= read -r -t 10 message <&7
+  [ "$message" = 'Waiting for the current dotfiles check or update...' ]
+  exec 8>&-
+  wait "$updating"
+  grep -q '^Already applied ' "$stage/repeat"
+)
 first="$(git -C "$checkout" rev-parse HEAD)"
 [ "$(head -1 "$state/applied")" = "$first" ]
 [ ! -L "$machine/.zshrc" ]

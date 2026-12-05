@@ -10,7 +10,12 @@ case "$channel" in master|signed) ;; *) echo "Unknown dotfiles.channel: $channel
 
 mkdir -p "$state"
 exec 9>"$state/update.lock"
-perl -MFcntl=:flock -e 'flock(STDIN, LOCK_EX | LOCK_NB) or die "Another dotfiles update is running\n"' <&9
+perl -MFcntl=:flock -e '
+  exit 0 if flock(STDIN, LOCK_EX | LOCK_NB);
+  exit 1 if $ARGV[0];
+  print STDERR "Waiting for the current dotfiles check or update...\n";
+  flock(STDIN, LOCK_EX) or die "Cannot lock the updater: $!\n";
+' "$check_only" <&9
 record() {
   local temp
   temp="$(mktemp "$state/.$1.XXXXXXXX")"

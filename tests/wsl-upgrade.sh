@@ -27,10 +27,18 @@ test -n "$version"
 prefix="$HOME/.local/share/mise/installs/k9s/$version"
 mkdir -p "$prefix"
 cp /usr/bin/true "$prefix/k9s"
-git -C "$stage/origin" fetch -q "$repo" HEAD:refs/heads/master
 printf 'export MISE_DISABLE_TOOLS=gradle,java,android-sdk\n' > .shell.local
 if [ -e /etc/wsl.conf ]; then cp /etc/wsl.conf "$stage/wsl.conf"; fi
-bash --noprofile -ic 'dotfiles-update'
+bash --noprofile -ic '
+  set -e
+  for ((i=0; i<100; i++)); do
+    [ -s "$_DOTS_STATE/update-status" ] && break
+    sleep 0.1
+  done
+  test "$(cat "$_DOTS_STATE/update-status")" = 0
+  git -C "$1" fetch -q "$2" HEAD:refs/heads/master
+  dotfiles-update
+' bash "$stage/origin" "$repo"
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
 for file in .bashrc .zshrc .profile .npmrc .curlrc; do test ! -L "$file"; done
 test ! -L .config
