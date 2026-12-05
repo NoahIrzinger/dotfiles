@@ -1,0 +1,99 @@
+# Single canonical toolset. mise.lock records resolved versions, checksums and npm
+# dependency graphs for Linux/macOS on x64/ARM64. Bootstrap requires the lockfile.
+# After an intentional version change, refresh with:
+# mise lock --platform linux-x64,linux-arm64,macos-arm64,macos-x64
+# Opt out per machine:  ./install.sh --skip gradle,java
+#   or persist:         export MISE_DISABLE_TOOLS="gradle,java"
+[tools]
+# editor / terminal / cli
+neovim    = "0.12.7"
+tmux      = "3.8"
+zoxide    = "0.11.0"
+fzf       = { version = "0.75.0", install_env = { GOTOOLCHAIN = "local" } }
+ripgrep   = "15"
+fd        = "10"
+jq        = "1.8"
+lazygit   = { version = "0.67.0", install_env = { GOTOOLCHAIN = "local" } }
+shellcheck = "0.11"
+stylua     = "2.6.0"
+# kulala.nvim builds its own http parser at setup via the `tree-sitter` CLI
+# (tree-sitter build -o ...); without it nvim throws ENOENT 'tree-sitter'.
+tree-sitter = "0.27.2"
+
+# languages
+go        = "1.27.4"
+# Delve must track the Go toolchain closely. Mason's delve can lag and Go will
+# reject old debuggers at launch ("version of Delve is too old"). Keep dlv in
+# mise so it wins PATH before Mason's bin.
+delve     = { version = "1.27.2", install_env = { GOTOOLCHAIN = "local" } }
+python    = "3.15.2"
+node      = "26.14.0"
+"go:github.com/air-verse/air" = { version = "1.67.4", install_env = { GOTOOLCHAIN = "local" } }
+# Editor Go tools use the same patched compiler rather than Mason's prebuilt assets.
+gopls = { version = "0.24.0", install_env = { GOTOOLCHAIN = "local" } }
+gofumpt = { version = "0.12.0", install_env = { GOTOOLCHAIN = "local" } }
+goimports = { version = "0.52.0", install_env = { GOTOOLCHAIN = "local" } }
+goimports-reviser = { version = "3.13.2", install_env = { GOTOOLCHAIN = "local" } }
+golines = { version = "0.16.0", install_env = { GOTOOLCHAIN = "local" } }
+yamlfmt = { version = "0.21.0", install_env = { GOTOOLCHAIN = "local" } }
+
+# kubernetes
+# kubectl needs Kubernetes' vendored staging modules: tools/install-kubectl.sh.
+k9s       = { version = "0.51.0", install_env = { GOTOOLCHAIN = "local" } }
+kubecolor = { version = "0.9.0", install_env = { GOTOOLCHAIN = "local" } }
+helm      = "4.3.2"
+
+# codex via the npm backend (independent of the node tool, so it survives node
+# upgrades, unlike a plain `npm i -g`). EXACT version on purpose: a partial pin
+# (0.137) makes mise query the npm registry to resolve the patch on every shell
+# activation, which hangs behind a proxy. an exact version is a filesystem check.
+"npm:@openai/codex" = "0.174.0"
+
+"npm:@earendil-works/pi-coding-agent" = "1.8.0"
+
+# gemini (google) is pure-JS too: bin is bundle/gemini.js, no os/cpu pin, no
+# postinstall. npm backend works cleanly like codex/pi above. same exact-pin
+# rule: an exact version is a filesystem check, not a proxy-hanging registry
+# query. bump with `mise use npm:@google/gemini-cli@<ver>`.
+"npm:@google/gemini-cli" = "0.72.0"
+
+# Claude ships a native binary; its npm package is a thin downloader
+# whose postinstall mise's npm backend skips (the wrapper then errors "native binary
+# not installed"). use the aqua backend, which fetches the real release binary.
+# claude self-update is off (DISABLE_AUTOUPDATER in common.sh) so mise owns the version.
+claude   = "2.1.337"
+opencode = "2.4.5"
+
+# heavier toolchains (android builds etc.). skip on lean boxes / CI:
+#   ./install.sh --skip gradle,java,android-sdk
+java          = "temurin-21.0.13.1+2.0.LTS"   # LTS, AGP-compatible; don't bump past what Android supports
+gradle        = "9.9.3"
+"android-sdk" = "11.0"          # cmdline-tools (sdkmanager); install platforms/build-tools per project
+
+# Build TLS clients with the patched compiler, not the older runtime embedded in
+# their vendor binaries. Native mise Go backend; Go verifies modules via sum.golang.org.
+ax = { version = "0.1.6", install_env = { GOTOOLCHAIN = "local" } }
+
+[tool_alias]
+neovim = "aqua:neovim/neovim"
+opencode = "aqua:anomalyco/opencode"
+fzf = "go:github.com/junegunn/fzf"
+lazygit = "go:github.com/jesseduffield/lazygit"
+delve = "go:github.com/go-delve/delve/cmd/dlv"
+k9s = "go:github.com/derailed/k9s"
+kubecolor = "go:github.com/kubecolor/kubecolor"
+ax = "go:github.com/agentswitch-org/ax/cmd/ax"
+gopls = "go:golang.org/x/tools/gopls"
+gofumpt = "go:mvdan.cc/gofumpt"
+goimports = "go:golang.org/x/tools/cmd/goimports"
+goimports-reviser = "go:github.com/incu6us/goimports-reviser/v3"
+golines = "go:github.com/golangci/golines"
+yamlfmt = "go:github.com/google/yamlfmt/cmd/yamlfmt"
+
+[settings]
+# Installation is explicit via install.sh/mise install. A Python shim invoked by
+# another install must not recursively start an install and wait on its own lock.
+auto_install = false
+# fail fast instead of bricking shell startup: fewer retries on a stalled network.
+http_retries = 1
+fetch_remote_versions_timeout = "8s"

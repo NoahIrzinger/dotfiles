@@ -1,0 +1,10 @@
+{
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-5.5",
+  "packages": [
+    "npm:pi-vim@0.16.0",
+    "npm:pi-subagents@0.90.0"
+  ],
+  "theme": "dotfiles-dark",
+  "defaultThinkingLevel": "xhigh"
+}
