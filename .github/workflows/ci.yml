@@ -97,4 +97,6 @@ jobs:
       - name: upgrade a previously installed workstation
         shell: pwsh
         run: |
-          wsl.exe -d Ubuntu-24.04 -u fixture --cd "$env:GITHUB_WORKSPACE" --exec bash -ec 'source=$PWD; cd ~; git init -q -b master candidate; cd candidate; git -c safe.directory="$source" fetch --no-tags "$source" "$1"; git checkout --detach FETCH_HEAD; script -qec "bash tests/wsl-upgrade.sh" /dev/null' bash "$env:GITHUB_SHA"
+          git bundle create candidate.bundle HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wsl.exe -d Ubuntu-24.04 -u fixture --cd "$env:GITHUB_WORKSPACE" --exec bash -ec 'bundle=$PWD/candidate.bundle; cd ~; git init -q -b master candidate; cd candidate; git fetch -q --no-tags "$bundle" HEAD; git checkout -q --detach FETCH_HEAD; test "$(git rev-parse HEAD)" = "$1"; script -qec "bash tests/wsl-upgrade.sh" /dev/null' bash "$env:GITHUB_SHA"
