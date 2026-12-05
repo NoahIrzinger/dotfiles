@@ -1,0 +1,3 @@
+^/\.pi/(?!agent(?:/|$))
+^/\.pi/agent/(?!themes(?:/|$))
+^/\.pi/agent/themes/(?!dotfiles-(?:dark|light)\.json$)

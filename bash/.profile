@@ -11,7 +11,7 @@
 # if running bash
 if [ -n "$BASH_VERSION" ]; then
     # include .bashrc if it exists
-    if [ -f "$HOME/.bashrc" ]; then
+    if [ -f "$HOME/.bashrc" ] && [ "${_DOTFILES_BASHRC_LOADED:-}" != 1 ]; then
 	. "$HOME/.bashrc"
     fi
 fi

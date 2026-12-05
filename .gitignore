@@ -10,6 +10,8 @@ claude/.claude/settings.json
 claude/.claude/settings.local.json
 *.pem
 *.keystore
+shell/.config/*
+!shell/.config/shell/
 
 # tmux plugins: TPM installs these at runtime into $TMUX_PLUGIN_MANAGER_PATH
 # (~/.local/share/tmux/plugins/, outside this repo). This line only guards
@@ -41,7 +43,10 @@ nvim/.config/nvim/.claude/
 # manifests at runtime, so tracking them conflicts with every update and can
 # leak a machine's private provider. install.sh seeds settings.json from
 # pi-settings.example.json once; only themes are stowed.
-pi/.pi/agent/settings.json
-pi/.pi/agent/npm/
-pi/.pi/agent/auth.json
-pi/.pi/agent/sessions/
+pi/.pi/*
+!pi/.pi/agent/
+pi/.pi/agent/*
+!pi/.pi/agent/themes/
+pi/.pi/agent/themes/*
+!pi/.pi/agent/themes/dotfiles-dark.json
+!pi/.pi/agent/themes/dotfiles-light.json

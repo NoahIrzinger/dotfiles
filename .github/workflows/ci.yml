@@ -5,8 +5,11 @@ name: ci
 # plugin requires, missing tools, shell-init hangs) before it reaches a real box.
 on:
   push:
+    branches: [master]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "37 6 * * 1"
 
 permissions:
   contents: read
@@ -25,6 +28,10 @@ jobs:
           sha256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
           install: false
 
+      - name: review additional upstream pins
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: /usr/bin/python3 tools/check-pins.py
+
       - name: install lint tools
         run: mise install --locked -y shellcheck stylua neovim
 
@@ -32,7 +39,7 @@ jobs:
         run: stylua --check nvim/.config/nvim
 
       - name: shellcheck
-        run: shellcheck --severity=warning install.sh link.sh uninstall.sh themes/theme wsl/wsl-optimize.sh shell/.config/shell/ca-bundle.sh shell/.config/shell/ca-system-roots.sh tools/*.sh tests/ca-bundle.sh tests/bootstrap-env.sh tests/security-bootstrap.sh
+        run: shellcheck --severity=warning install.sh link.sh uninstall.sh themes/theme wsl/wsl-optimize.sh shell/.config/shell/ca-bundle.sh shell/.config/shell/ca-system-roots.sh tools/*.sh tests/*.sh
 
       - name: offline CA bundle regression checks
         run: bash tests/ca-bundle.sh
@@ -44,6 +51,7 @@ jobs:
         run: bash tests/security-bootstrap.sh
 
   install:
+    if: github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -65,3 +73,30 @@ jobs:
 
       - name: doctor (asserts nvim loads, tmux parses, tools present, no shell hang)
         run: ./install.sh --check --skip gradle,java,android-sdk
+
+      - name: upgrade and signing regression checks
+        run: bash tests/update.sh
+
+  wsl-upgrade:
+    if: github.event_name != 'schedule'
+    runs-on: windows-2025
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: start Ubuntu on WSL
+        shell: pwsh
+        run: |
+          wsl.exe --install --web-download --distribution Ubuntu-24.04 --no-launch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wsl.exe -d Ubuntu-24.04 -u root --exec bash -ec 'apt-get update -qq; apt-get install -y git sudo stow; useradd -m -s /bin/bash fixture; echo "fixture ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/fixture'
+
+      - name: upgrade a previously installed workstation
+        shell: pwsh
+        run: |
+          git bundle create candidate.bundle HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          wsl.exe -d Ubuntu-24.04 -u fixture --cd "$env:GITHUB_WORKSPACE" --exec bash -ec 'bundle=$PWD/candidate.bundle; cd ~; git init -q -b master candidate; cd candidate; git fetch -q --no-tags "$bundle" HEAD; git checkout -q --detach FETCH_HEAD; test "$(git rev-parse HEAD)" = "$1"; script -qec "bash tests/wsl-upgrade.sh" /dev/null' bash "$env:GITHUB_SHA"

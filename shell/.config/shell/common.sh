@@ -3,7 +3,7 @@
 
 # --- detect current shell (for shell-specific tool init) ---
 if [ -n "${ZSH_VERSION:-}" ]; then _sh=zsh
-elif [ -n "${BASH_VERSION:-}" ]; then _sh=bash
+elif [ -n "${BASH_VERSION:-}" ]; then _sh=bash; _DOTFILES_BASHRC_LOADED=1
 else _sh=sh; fi
 
 # --- aliases ---
@@ -156,28 +156,12 @@ fi
 # signal covers both config changes and tool updates. `dotfiles-update` applies.
 _DOTS_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles"
 
-_dots_bg_check() {  # background: fetch + record commits behind (best effort)
-  local dir="$HOME/.dotfiles"
-  [ -d "$dir/.git" ] || return
-  _to 20 git -C "$dir" fetch -q origin master 2>/dev/null || return
-  git -C "$dir" rev-list --count HEAD..origin/master 2>/dev/null > "$_DOTS_STATE/update-status"
+_dots_bg_check() {
+  _to 30 bash "$HOME/.dotfiles/tools/update.sh" --check-remote
 }
 
-dotfiles-update() {  # sync repo to origin/master, re-run the installer, clear the nudge
-  # the sync must happen HERE: install.sh only self-syncs on the curl|bash
-  # bootstrap path (no mise.toml yet). when run from a checked-out repo it
-  # installs whatever the local mise.toml pins, so without this pull a machine
-  # stays on stale tool versions forever. --autostash keeps uncommitted local
-  # state (e.g. pi's runtime-mutated settings.json) across the rebase; if the
-  # reapply conflicts, git parks it in the stash and says so.
-  local dir="$HOME/.dotfiles"
-  if [ -d "$dir/.git" ]; then
-    git -C "$dir" pull --rebase --autostash origin master \
-      || { echo "dotfiles-update: pull failed; resolve in $dir, then re-run" >&2; return 1; }
-  fi
-  bash "$dir/install.sh" "$@" || return
-  printf '0\n' > "$_DOTS_STATE/update-status" 2>/dev/null
-  : > "$_DOTS_STATE/update-check" 2>/dev/null
+dotfiles-update() {
+  bash "$HOME/.dotfiles/tools/update.sh" "$@"
 }
 
 case "$-" in *i*)  # interactive only: skip in scripts/CI
@@ -189,9 +173,15 @@ case "$-" in *i*)  # interactive only: skip in scripts/CI
       ( _dots_bg_check & ) >/dev/null 2>&1        # ( cmd & ) detaches with no job-control output
     fi
     _dots_n="$(cat "$_DOTS_STATE/update-status" 2>/dev/null)"
-    case "$_dots_n" in ''|0|*[!0-9]*) ;; *)
+    if [ -s "$_DOTS_STATE/pending" ]; then
+      read -r _dots_target _dots_step < "$_DOTS_STATE/pending"
+      printf 'dotfiles: %s pending for %.12s; run dotfiles-update\n' "$_dots_step" "$_dots_target"
+      unset _dots_target _dots_step
+    else
+      case "$_dots_n" in ''|0|*[!0-9]*) ;; *)
       printf '\033[2mdotfiles: %s commit(s) behind \302\267 run \033[0m\033[1mdotfiles-update\033[0m\n' "$_dots_n" ;;
-    esac
+      esac
+    fi
     unset _dots_n
   fi
 ;; esac
