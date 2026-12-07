@@ -118,9 +118,9 @@ checksum = "sha256:2b799377704ef12db39bd254995d5c348c9cc8d86562ca817724390e56c38
 url = "https://dl.google.com/go/go1.27.4.darwin-amd64.tar.gz"
 
 [[tools."go:github.com/air-verse/air"]]
-version = "1.67.4"
+version = "1.67.5"
 backend = "go:github.com/air-verse/air"
-specifiers = ["1.67.4"]
+specifiers = ["v1.67.5"]
 
 [[tools.gofumpt]]
 version = "0.12.0"
