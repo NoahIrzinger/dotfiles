@@ -285,7 +285,7 @@ doctor(){
   # not installed"). actually run each present one rather than trust the shim.
   local t package configured llm_seen="" llm_bad=""
   configured="$(cd "$REPO" && mise ls --current --no-header | awk '{print $1}')" || row fail "llm clis" "could not read tool configuration"
-  for t in claude codex opencode pi; do
+  for t in claude codex pi; do
     case "$t" in
       codex) package=npm:@openai/codex ;;
       pi) package=npm:@earendil-works/pi-coding-agent ;;

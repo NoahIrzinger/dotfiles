@@ -354,27 +354,6 @@ aube = { path = ".mise/locks/npm-openai-codex/0.174.0", digest = "sha256:279190b
 backend = "npm:@openai/codex"
 specifiers = ["0.174.0"]
 
-[[tools.opencode]]
-version = "2.4.5"
-backend = "aqua:anomalyco/opencode"
-specifiers = ["2.4.5"]
-
-[tools.opencode."platforms.linux-arm64"]
-checksum = "sha256:d9728b00903624972871c9c19d5c66a1851f8499d532c93666acf5a465454a5e"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-arm64.tar.gz"
-
-[tools.opencode."platforms.linux-x64"]
-checksum = "sha256:51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-linux-x64.tar.gz"
-
-[tools.opencode."platforms.macos-arm64"]
-checksum = "sha256:97077ee772f5ec5f6a5ab9c8365b1022c3fe83368f4aec83d38eb544dfb3400e"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-darwin-arm64.zip"
-
-[tools.opencode."platforms.macos-x64"]
-checksum = "sha256:22dd67fc7d02acae1e9d0a3241fc39212aad43357bfee97bd2344f8da2bf1c86"
-url = "https://opencode.ai/files/bin/2.4.5/opencode-darwin-x64.zip"
-
 [[tools.python]]
 version = "3.15.2"
 backend = "core:python"
