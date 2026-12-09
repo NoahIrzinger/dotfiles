@@ -47,6 +47,9 @@ jobs:
       - name: bootstrap environment regression checks
         run: bash tests/bootstrap-env.sh
 
+      - name: AX update regression checks
+        run: bash tests/ax-update.sh
+
       - name: security bootstrap regression checks
         run: bash tests/security-bootstrap.sh
 

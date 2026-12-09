@@ -22,14 +22,16 @@ bash ~/.dotfiles/tools/update.sh
 
 ## Tools
 
-- `mise.toml` and `mise.lock` define the toolset; re-run `./install.sh` to converge. Refresh the lock after pin changes with `mise lock --platform linux-x64,linux-arm64,macos-arm64,macos-x64`. Add `--global` when this checkout is also the symlinked global config.
+- `mise.toml` and `mise.lock` define the toolset; re-run `./install.sh` to converge. Refresh the lock after pin changes with `mise lock <changed-tool> --platform linux-x64,linux-arm64,macos-arm64,macos-x64`. Add `--global` when this checkout is also the symlinked global config.
 - drop one: comment it in `mise.toml`, re-run. skip locally: `--skip`, or `MISE_DISABLE_TOOLS=` in `~/.shell.local`.
 
 ## Updates
 
 Run `dotfiles-update` from Bash or Zsh. It fetches the target, fast-forwards the checkout and verifies the installation from your home directory. Git reports conflicting paths and preserves local work. A retry finishes a partially applied revision. A repeated update verifies the installed tools before skipping installation. The last verified revision and any pending step live under `~/.local/state/dotfiles` (or `$XDG_STATE_HOME/dotfiles`). `./install.sh` still applies the current checkout directly.
 
-Personal installations follow `origin/master`. On a maintainer checkout, a local `master` ahead of the remote is reported and applied. Divergent history requires a manual merge. Renovate manages detected pins. The weekly CI pin review checks Delve, gopls, goimports, goimports-reviser, ax, Temurin 21 and the Android command-line tools through mise. Review reported versions and refresh the lockfile when accepting a change.
+AX follows the latest stable [GitHub release](https://github.com/agentswitch-org/ax/releases/latest). Every full `dotfiles-update` checks that release, including when the dotfiles revision is unchanged. `./install.sh` also refreshes AX. Installation still uses mise's Go backend and the existing Go security checks. AX uses `latest` in `mise.toml` and is excluded from the shared lockfile; other tools remain locked. Shell startup uses the installed version. `--skip ax`, `--configs-only` and check/dry-run modes do not refresh AX. A failed lookup or install fails the update.
+
+Personal installations follow `origin/master`. On a maintainer checkout, a local `master` ahead of the remote is reported and applied. Divergent history requires a manual merge. Renovate manages detected pins. The weekly CI pin review checks Delve, gopls, goimports, goimports-reviser, Temurin 21 and the Android command-line tools through mise. Review reported versions and refresh the lockfile when accepting a change.
 
 ### Optional signed releases
 

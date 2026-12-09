@@ -71,6 +71,7 @@ previous="$(cat "$state/applied" 2>/dev/null || :)"
 selection="$(printf '%q ' "skip=${MISE_DISABLE_TOOLS:-}" "$@")"
 if [ -z "$changes" ] && [ "$head" = "$target" ] && [ "$previous" = "$target
 $selection" ] && [ ! -e "$state/pending" ]; then
+  bash "$repo/tools/update-ax.sh" "$@" 9>&-
   if (cd "$HOME" && bash "$repo/install.sh" --check "$@" 9>&-); then
     echo "Already applied ${target:0:12}"; exit 0
   fi

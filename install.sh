@@ -465,7 +465,7 @@ if [ "$CONFIGS_ONLY" = 0 ]; then
     fi
     log "Installing all tools (parallel; waiting for every tool to finish)"
     # A failed security update must not be reported as a successful bootstrap.
-    if ! ( cd "$REPO" && mise install --locked -y --verbose ); then
+    if ! ( cd "$REPO" && MISE_DISABLE_TOOLS="$SKIP,ax" mise install --locked -y --verbose ); then
       log "some tools did not install; stopping (full output in $LOG):"
       ( cd "$REPO" && to 30 mise ls --missing | sed 's/^/   still missing: /' ) \
         || log "  missing-tool check failed or timed out; see $LOG"
@@ -477,13 +477,18 @@ if [ "$CONFIGS_ONLY" = 0 ]; then
     jq_bin="$(cd "$REPO" && mise which jq)"
     PATH="${go_bin%/*}:${jq_bin%/*}:$PATH"
     export PATH
+    bash "$REPO/tools/update-ax.sh"
     while IFS='|' read -r tool binary; do
       case ",$SKIP," in *",$tool,"*) continue ;; esac
       if binary_path="$(cd "$REPO" && mise which "$binary")" \
         && bash "$REPO/tools/check-go.sh" "$go_bin" "$binary_path"; then
         continue
       fi
-      ( cd "$REPO" && mise install --locked --force -y "$tool" )
+      if [ "$tool" = ax ]; then
+        ( cd "$REPO" && MISE_LOCKED=0 MISE_LOCKFILE=0 mise install --force -y ax )
+      else
+        ( cd "$REPO" && mise install --locked --force -y "$tool" )
+      fi
       binary_path="$(cd "$REPO" && mise which "$binary")"
       bash "$REPO/tools/patch-go.sh" "$go_bin" "$binary_path"
       bash "$REPO/tools/check-go.sh" "$go_bin" "$binary_path"

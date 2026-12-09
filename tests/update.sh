@@ -8,6 +8,7 @@ machine="$stage/home"
 checkout="$machine/.dotfiles"
 state="$machine/.local/state/dotfiles"
 mkdir -p "$source_dir/npm" "$source_dir/curl" "$source_dir/tools" "$source_dir/bash" "$source_dir/zsh" "$machine"
+printf '0.1.6\n' > "$machine/release"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 git init -q -b master "$source_dir"
 git -C "$source_dir" config user.name Fixture
@@ -30,6 +31,12 @@ printf 'shell bash zsh npm curl pi\n' > "$source_dir/packages"
 for file in bash/.bashrc bash/.profile zsh/.zshrc; do
   printf 'shared=yes\n' > "$source_dir/$file"
 done
+cat > "$source_dir/tools/update-ax.sh" <<'AX'
+#!/usr/bin/env bash
+set -eu
+[ ! -e "$HOME/fail-ax" ]
+cp "$HOME/release" "$HOME/ax-version"
+AX
 cat > "$source_dir/install.sh" <<'INSTALL'
 #!/usr/bin/env bash
 set -eu
@@ -40,6 +47,7 @@ if [ "${1:-}" = --check ]; then
 fi
 echo install >> "$HOME/runs"
 [ ! -e "$HOME/fail-install" ]
+bash "$(dirname "$0")/tools/update-ax.sh"
 bash "$(dirname "$0")/link.sh"
 touch "$HOME/installed"
 INSTALL
@@ -62,7 +70,10 @@ ln -s .dotfiles/zsh/.zshrc "$machine/.zshrc"
 printf 'machine=yes\n' >> "$machine/.zshrc"
 printf 'local_bash=yes\n' > "$machine/.bashrc"
 update
+test "$(cat "$machine/ax-version")" = 0.1.6
+printf '0.1.7\n' > "$machine/release"
 update --check-remote
+test "$(cat "$machine/ax-version")" = 0.1.6
 (
   exec 8>"$state/update.lock"
   perl -MFcntl=:flock -e 'flock(STDIN, LOCK_EX) or die $!' <&8
@@ -77,6 +88,11 @@ update --check-remote
   wait "$updating"
   grep -q '^Already applied ' "$stage/repeat"
 )
+test "$(cat "$machine/ax-version")" = 0.1.7
+touch "$machine/fail-ax"
+if update > "$stage/ax-failure" 2>&1; then exit 1; fi
+if grep -q '^Already applied ' "$stage/ax-failure"; then exit 1; fi
+rm "$machine/fail-ax"
 first="$(git -C "$checkout" rev-parse HEAD)"
 [ "$(head -1 "$state/applied")" = "$first" ]
 [ ! -L "$machine/.zshrc" ]

@@ -23,11 +23,6 @@ url = "https://dl.google.com/android/repository/commandlinetools-mac-10406996_la
 checksum = "sha256:6821609e885d4b68f4066751949a9211f4196ab36df9d63f7a5f9037ca64e2d6"
 url = "https://dl.google.com/android/repository/commandlinetools-mac-10406996_latest.zip"
 
-[[tools.ax]]
-version = "0.1.6"
-backend = "go:github.com/agentswitch-org/ax/cmd/ax"
-specifiers = ["0.1.6"]
-
 [[tools.claude]]
 version = "2.1.340"
 backend = "aqua:anthropics/claude-code"

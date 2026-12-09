@@ -9,7 +9,7 @@ with (root / "mise.lock").open("rb") as lock:
     pins = tomllib.load(lock)["tools"]
 
 status = 0
-for request in ("delve", "gopls", "goimports", "goimports-reviser", "ax", "java@temurin-21", "android-sdk"):
+for request in ("delve", "gopls", "goimports", "goimports-reviser", "java@temurin-21", "android-sdk"):
     tool = request.partition("@")[0]
     pinned = pins[tool][0]["version"]
     result = subprocess.run(["mise", "latest", request], cwd=root, capture_output=True, text=True)
