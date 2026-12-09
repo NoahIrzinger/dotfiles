@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@google/gemini-cli':
-        specifier: 0.72.1
-        version: 0.72.1
+        specifier: 0.73.0
+        version: 0.73.0
 
 packages:
 
@@ -18,8 +18,8 @@ packages:
     resolution: {integrity: sha512-mRW6cUsSG+nj4jp5gp8e91zPySaT73r+2JM6VyMZfrEgksjPmjSMr+tPGNOK3HUHV+GUU9B1LAiiYy/wmAnIxA==}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
-  '@google/gemini-cli@0.72.1':
-    resolution: {integrity: sha512-lQMqHXP65wH3XMt1A0DuujKRnEDJ/0QS8kasZZfrr4emwhW68Qglcp8NxFZmUEnLnxzOoYVa9ac7EkNkxb2sGA==}
+  '@google/gemini-cli@0.73.0':
+    resolution: {integrity: sha512-g5hKCU8IxLlS8PTDfyd91jkEO9t5hM64jgaHqit0EILvb5XPpamR271DTwF8I1eWsJ1z189DeM9kd0hiCGCtCQ==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -73,7 +73,7 @@ snapshots:
       node-addon-api: 8.9.2
     optional: true
 
-  '@google/gemini-cli@0.72.1':
+  '@google/gemini-cli@0.73.0':
     optionalDependencies:
       '@github/keytar': 7.10.6
       '@lydell/node-pty': 1.1.0
