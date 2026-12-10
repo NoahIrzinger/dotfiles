@@ -22,7 +22,7 @@ go        = "1.27.5"
 # reject old debuggers at launch ("version of Delve is too old"). Keep dlv in
 # mise so it wins PATH before Mason's bin.
 delve     = { version = "1.27.2", install_env = { GOTOOLCHAIN = "local" } }
-python    = "3.15.2"
+python    = "3.15.3"
 node      = "26.15.0"
 "go:github.com/air-verse/air" = { version = "v1.67.5", install_env = { GOTOOLCHAIN = "local" } }
 # Editor Go tools use the same patched compiler rather than Mason's prebuilt assets.
