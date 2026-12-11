@@ -62,7 +62,7 @@ claude   = "2.1.341"
 # heavier toolchains (android builds etc.). skip on lean boxes / CI:
 #   ./install.sh --skip gradle,java,android-sdk
 java          = "temurin-21.0.13.1+2.0.LTS"   # LTS, AGP-compatible; don't bump past what Android supports
-gradle        = "9.9.3"
+gradle        = "9.9.4"
 "android-sdk" = "11.0"          # cmdline-tools (sdkmanager); install platforms/build-tools per project
 
 ax = { version = "latest", install_env = { GOTOOLCHAIN = "local" } }
