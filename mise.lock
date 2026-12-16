@@ -338,10 +338,10 @@ backend = "npm:@earendil-works/pi-coding-agent"
 specifiers = ["1.10.0"]
 
 [[tools."npm:@google/gemini-cli"]]
-version = "0.73.0"
-aube = { path = ".mise/locks/npm-google-gemini-cli/0.73.0", digest = "sha256:339dc17d2ea5343ec977771db49b2f38d3c94919fa6f7401b5bd87adb0535962" }
+version = "0.74.0"
+aube = { path = ".mise/locks/npm-google-gemini-cli/0.74.0", digest = "sha256:f7273d8ea8051ccce997d9f3cda1d0ed8fb591ff5c987cd9076d7f98eeda3ce2" }
 backend = "npm:@google/gemini-cli"
-specifiers = ["0.73.0"]
+specifiers = ["0.74.0"]
 
 [[tools."npm:@openai/codex"]]
 version = "0.177.4"
