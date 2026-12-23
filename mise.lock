@@ -344,10 +344,10 @@ backend = "npm:@google/gemini-cli"
 specifiers = ["0.74.1"]
 
 [[tools."npm:@openai/codex"]]
-version = "0.179.0"
-aube = { path = ".mise/locks/npm-openai-codex/0.179.0", digest = "sha256:7b381e572993ea0343ed46a4b769a462bcfa12af14fc1a66d83b61d54119b23a" }
+version = "0.180.0"
+aube = { path = ".mise/locks/npm-openai-codex/0.180.0", digest = "sha256:b1a3989c65d11a31031a0b27382b09f87d721b225bb9a96cdca8955da8dec4ce" }
 backend = "npm:@openai/codex"
-specifiers = ["0.179.0"]
+specifiers = ["0.180.0"]
 
 [[tools.python]]
 version = "3.15.3"
