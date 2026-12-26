@@ -332,10 +332,10 @@ checksum = "sha256:e03baed9ebdf74d98987bff133984d3546458ace517fe6669c6e995ff0c61
 url = "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.gz"
 
 [[tools."npm:@earendil-works/pi-coding-agent"]]
-version = "1.11.0"
-aube = { path = ".mise/locks/npm-earendil-works-pi-coding-agent/1.11.0", digest = "sha256:c93892fd69bffbad700c35f47821a73e0e926b96426dc1e3ae8a78db2c511d8f" }
+version = "1.12.0"
+aube = { path = ".mise/locks/npm-earendil-works-pi-coding-agent/1.12.0", digest = "sha256:c2485f758ff45166d50ca08bf89fc3eb80e82e515c2c9726cf2f50bd6683d3b4" }
 backend = "npm:@earendil-works/pi-coding-agent"
-specifiers = ["1.11.0"]
+specifiers = ["1.12.0"]
 
 [[tools."npm:@google/gemini-cli"]]
 version = "0.74.1"
